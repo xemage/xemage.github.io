@@ -1,0 +1,158 @@
+---
+/**
+ * One row of a signal list becomes one control module, shown as an HMI
+ * faceplate with a moving process value. All tags and values are made up.
+ */
+const rows = [
+  { tag: 'TIC-101', unit: '°C', min: 0, max: 150, value: 78.4 },
+  { tag: 'PIC-204', unit: 'bar', min: 0, max: 10, value: 4.2 },
+  { tag: 'FIC-310', unit: 'm³/h', min: 0, max: 50, value: 31.7 },
+];
+const first = rows[0];
+const pct = (r: (typeof rows)[number]) => ((r.value - r.min) / (r.max - r.min)) * 100;
+---
+
+<figure class="sheet" data-sheet>
+  <table>
+    <thead>
+      <tr><th scope="col">CM</th><th scope="col">EGU</th><th scope="col">EU min</th><th scope="col">EU max</th></tr>
+    </thead>
+    <tbody>
+      {rows.map((r, i) => (
+        <tr class:list={{ on: i === 0 }} data-row data-unit={r.unit} data-min={r.min} data-max={r.max} data-value={r.value}>
+          <td><button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>{r.tag}</button></td>
+          <td>{r.unit}</td>
+          <td>{r.min}</td>
+          <td>{r.max}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="arrow" aria-hidden="true">▼ generate</p>
+
+  <div class="plate">
+    <p class="head"><strong data-f="tag">{first.tag}</strong><span>AUTO</span></p>
+    <p class="pv"><span data-f="pv">{first.value.toFixed(1)}</span> <small data-f="unit">{first.unit}</small></p>
+    <div class="bar"><i data-f="bar" style={`width:${pct(first)}%`}></i></div>
+    <p class="range"><span data-f="min">{first.min}</span><span data-f="max">{first.max}</span></p>
+  </div>
+  <figcaption>Illustration with made-up tags. Pick a row.</figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sheet]').forEach((root) => {
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-row]')];
+    const el = (name: string) => root.querySelector<HTMLElement>(`[data-f="${name}"]`)!;
+    let current = rows[0];
+    const show = (jitter = 0) => {
+      const { unit, min, max, value } = current.dataset;
+      const span = Number(max) - Number(min);
+      const pv = Number(value) + jitter * span * 0.015;
+      el('tag').textContent = current.querySelector('button')!.textContent;
+      el('pv').textContent = pv.toFixed(1);
+      el('unit').textContent = unit!;
+      el('min').textContent = min!;
+      el('max').textContent = max!;
+      el('bar').style.width = `${((pv - Number(min)) / span) * 100}%`;
+    };
+    rows.forEach((row) =>
+      row.addEventListener('click', () => {
+        current = row;
+        rows.forEach((r) => {
+          r.classList.toggle('on', r === row);
+          r.querySelector('button')!.setAttribute('aria-pressed', String(r === row));
+        });
+        show();
+      }),
+    );
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let t = 0;
+      window.setInterval(() => {
+        t += 1;
+        show(Math.sin(t / 2) + Math.sin(t / 5));
+      }, 900);
+    }
+  });
+</script>
+
+<style>
+  .sheet {
+    margin: 0;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--plot);
+    border: 1px solid var(--rule);
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.6rem;
+    text-align: left;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  th { color: var(--muted); font-weight: 400; }
+  tr[data-row] { cursor: pointer; }
+  tr.on { background: color-mix(in srgb, var(--alarm) 16%, transparent); }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .arrow {
+    margin: 0.5rem 0;
+    text-align: center;
+    color: var(--alarm);
+  }
+
+  .plate {
+    padding: 0.9rem 1rem;
+    border: 2px solid var(--alarm);
+    border-radius: 8px;
+    background: var(--plot);
+    box-shadow: 0 0 2rem color-mix(in srgb, var(--alarm) 22%, transparent);
+  }
+
+  .head,
+  .range {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .head span { color: var(--run); }
+  .range { color: var(--muted); }
+
+  .pv {
+    font-size: 2rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pv small { font-size: 0.875rem; color: var(--muted); }
+  .bar { height: 8px; background: var(--rule-soft); }
+
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--process);
+    transition: width 0.8s linear;
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
