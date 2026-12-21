@@ -1,0 +1,189 @@
+---
+/** The three projects that carry the most weight, each with its own picture. */
+import { url } from '../lib/content';
+import SheetToFaceplate from './SheetToFaceplate.astro';
+
+const platforms = ['Claude Code', 'GitHub Copilot', 'OpenCode', 'Cline'];
+---
+
+<div class="flagships">
+  <article style="--c: var(--alarm)">
+    <div class="copy">
+      <h3>Control module generator</h3>
+      <p class="what">The engineering sheet is the source of truth.</p>
+      <p>Configuring control modules by hand from a signal list is slow and error-prone. This generator reads the master sheet (tag, control module, unit, range) and writes the configuration files for each module. A change means regenerating, not editing.</p>
+      <p class="chips"><span>Python</span><span>Excel in, config out</span><span>iFIX / PLC tags</span></p>
+      <p><a href={url('/projects/control-module-generator/')}>Read more</a></p>
+    </div>
+    <SheetToFaceplate />
+  </article>
+
+  <article style="--c: var(--agent)">
+    <div class="copy">
+      <h3>emage.code</h3>
+      <p class="what">An AI development team with rules.</p>
+      <p>Coding assistants are fast and, left alone, skip the plan. emage.code defines one protocol (plan, approve, execute, validate) and generates it into each assistant's own format. CI fails if a generated file drifts.</p>
+      <p class="chips"><span>v13.0.0</span><span>1,730 commits</span><span>45 releases</span></p>
+      <p><a href={url('/projects/emage-code/')}>Read more</a> · <a href="https://gitlab.com/em-age/emage.code">Source</a></p>
+    </div>
+    <div class="art fan" role="img" aria-label="One canonical knowledge base generates the configuration for four coding assistants">
+      <div class="source">one knowledge base</div>
+      <div class="wire" />
+      <ul>{platforms.map((p) => <li>{p}</li>)}</ul>
+    </div>
+  </article>
+
+  <article style="--c: var(--run)">
+    <div class="copy">
+      <h3>CWSO</h3>
+      <p class="what">Agent swarms that do not overwrite each other.</p>
+      <p>A Go kernel speaking MCP and Rust sidecars give every sub-agent an in-memory Git workspace, then merge the results by syntax tree with explicit conflict classes. Untrusted code runs in Firecracker microVMs.</p>
+      <p class="chips"><span>v1.0.0</span><span>Go + Rust</span><span>500 commits</span></p>
+      <p><a href={url('/projects/cwso/')}>Read more</a> · <a href="https://gitlab.com/em-age/emage.code.cwso">Source</a></p>
+    </div>
+    <div class="art">
+      <svg viewBox="0 0 360 220" role="img" aria-label="Three agent workspaces merge into one result">
+        <g class="lanes">
+          <path d="M20 110 H80 C110 110 110 40 140 40 H220 C250 40 250 110 280 110 H340" />
+          <path d="M80 110 H280" />
+          <path d="M80 110 C110 110 110 180 140 180 H220 C250 180 250 110 280 110" />
+        </g>
+        <g class="dots">
+          <circle cx="80" cy="110" r="9" /><circle cx="180" cy="40" r="9" /><circle cx="180" cy="110" r="9" />
+          <circle cx="180" cy="180" r="9" /><circle cx="280" cy="110" r="14" />
+        </g>
+        <text x="180" y="20">agent A</text><text x="180" y="90">agent B</text><text x="180" y="212">agent C</text>
+        <text x="310" y="145">AST merge</text>
+      </svg>
+    </div>
+  </article>
+</div>
+
+<style>
+  .flagships {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  article {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 55%), var(--surface);
+  }
+
+  h3 {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    color: var(--c);
+  }
+
+  .what {
+    font: 600 1.375rem var(--font-display);
+  }
+
+  .copy > p + p {
+    margin-top: 0.75rem;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .chips span {
+    font: 0.8125rem var(--font-mono);
+    padding: 0.15rem 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--c) 50%, transparent);
+    border-radius: 99px;
+  }
+
+  .art {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+
+  .fan {
+    display: grid;
+    grid-template-columns: 1fr 2.5rem 1fr;
+    align-items: center;
+  }
+
+  .source {
+    padding: 1.25rem 0.75rem;
+    text-align: center;
+    border: 2px solid var(--c);
+    border-radius: 10px;
+    box-shadow: 0 0 2rem color-mix(in srgb, var(--c) 30%, transparent);
+  }
+
+  .wire {
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--c) 0 8px, transparent 8px 16px);
+    animation: wire 0.8s linear infinite;
+  }
+
+  @keyframes wire {
+    to {
+      background-position: 16px 0;
+    }
+  }
+
+  .fan ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 0.75rem;
+    border-left: 3px solid var(--c);
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .fan li {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--plot);
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .lanes path {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2.5;
+    stroke-dasharray: 8 6;
+    animation: dash 1s linear infinite;
+  }
+
+  @keyframes dash {
+    to {
+      stroke-dashoffset: -14;
+    }
+  }
+
+  .dots circle {
+    fill: var(--plot);
+    stroke: var(--c);
+    stroke-width: 3;
+  }
+
+  text {
+    fill: var(--muted);
+    font-size: 13px;
+    text-anchor: middle;
+  }
+
+  @media (max-width: 52rem) {
+    article {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

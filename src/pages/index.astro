@@ -1,0 +1,432 @@
+---
+import Base from '../layouts/Base.astro';
+import Trend from '../components/Trend.astro';
+import SignalFlow from '../components/SignalFlow.astro';
+import Flagships from '../components/Flagships.astro';
+import NoteList from '../components/NoteList.astro';
+import RadarList from '../components/RadarList.astro';
+import Status from '../components/Status.astro';
+import { site } from '../data/site';
+import { stats, range, reasons } from '../data/showcase';
+import { getProjects, getNotes, getRadar, url, fmtDate } from '../lib/content';
+
+const all = await getProjects();
+// Cards left out here: the generator has its own panel, the others are on the projects page only.
+const noCard = ['control-module-generator', 'flatexclient', 'ot-devops'];
+const projects = all.filter((p) => !noCard.includes(p.id));
+// Order: running OT work, emage.code and CWSO, finished OT work, then everything else.
+const lead = ['emage-code', 'cwso'];
+const rank = (p: (typeof all)[number]) =>
+  p.data.work ? (p.data.status === 'active' ? 0 : 2) : lead.includes(p.id) ? 1 : 3;
+const built = projects.filter((p) => p.data.status !== 'idea').sort((a, b) => rank(a) - rank(b));
+const ideas = projects.filter((p) => p.data.status === 'idea');
+const notes = (await getNotes()).slice(0, 4);
+const radar = (await getRadar()).slice(0, 3);
+---
+
+<Base>
+  <section class="hero">
+    <canvas class="traces" aria-hidden="true"></canvas>
+    <div class="wrap hero-grid">
+      <div>
+        <h1>
+          Everything for the space between <span class="plant">plant data</span>,{' '}
+          <span class="platform">infrastructure</span> and <span class="agents">AI agents</span>.
+        </h1>
+        <p class="lede">{site.intro}</p>
+        <p class="actions">
+          <a class="btn primary" href="#work">See what I build</a>
+          <a class="btn" href="#summary">What I bring</a>
+        </p>
+      </div>
+      <aside class="now" aria-labelledby="now-title">
+        <p class="state"><code>OPERATOR.{site.handle.toUpperCase()}</code><span>● Running</span></p>
+        <h2 id="now-title">Now</h2>
+        <ul>
+          {site.now.items.map((i) => <li>{i}</li>)}
+        </ul>
+        <p class="meta">Updated {fmtDate(new Date(site.now.updated))}</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="wrap stats" aria-label="In numbers">
+    <dl>
+      {stats.items.map((s) => (
+        <div>
+          <dt><strong data-count={s.value}>{s.value.toLocaleString('en-GB')}</strong> {s.label}</dt>
+          <dd>{s.hint}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="meta">Counted on {fmtDate(new Date(stats.counted))}.</p>
+  </section>
+
+  <section class="wrap block" aria-labelledby="flow-title">
+    <h2 id="flow-title" class="big">From sensor to agent</h2>
+    <p class="sub">Three worlds that rarely sit in one head. Pick a block.</p>
+    <SignalFlow />
+  </section>
+
+  <section class="wrap block" id="work" aria-labelledby="work-title">
+    <h2 id="work-title" class="big">What I build</h2>
+    <p class="sub">From engineering sheets on the plant side to swarms of AI agents.</p>
+    <Flagships />
+
+    <ul class="cards" role="list">
+      {built.map((p) => (
+        <li>
+          <Status status={p.data.status} />
+          <h3><a href={url(`/projects/${p.id}/`)}>{p.data.title}</a></h3>
+          <p>{p.data.summary}</p>
+          <p class="stack">{p.data.stack.join(' · ')}</p>
+        </li>
+      ))}
+    </ul>
+
+    {ideas.length > 0 && (
+      <>
+        <h3 class="drawing">On the drawing board</h3>
+        <ul class="cards ideas" role="list">
+          {ideas.map((p) => (
+            <li>
+              <Status status={p.data.status} />
+              <h3><a href={url(`/projects/${p.id}/`)}>{p.data.title}</a></h3>
+              <p>{p.data.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+    <p class="more"><a href={url('/projects/')}>All projects</a></p>
+  </section>
+
+  <section class="wrap block" aria-labelledby="range-title">
+    <h2 id="range-title" class="big">The toolbox</h2>
+    <div class="range">
+      {range.map((r) => (
+        <div style={`--c:${r.color}`}>
+          <h3>{r.title}</h3>
+          <ul>{r.items.map((i) => <li>{i}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <div class="wrap split block">
+    <section aria-labelledby="notes-title">
+      <div class="section-head">
+        <h2 id="notes-title">Recent notes</h2>
+        <a href={url('/notes/')}>All notes</a>
+      </div>
+      <NoteList notes={notes} />
+    </section>
+    <section aria-labelledby="radar-title">
+      <div class="section-head">
+        <h2 id="radar-title">AI radar</h2>
+        <a href={url('/radar/')}>Full radar</a>
+      </div>
+      <RadarList entries={radar} />
+    </section>
+  </div>
+
+  <section class="wrap block">
+    <Trend />
+  </section>
+
+  <section class="closing" id="summary" aria-labelledby="summary-title">
+    <div class="wrap">
+      <h2 id="summary-title"><span class="plant">Plant floor</span> to <span class="agents">agent swarm</span>.<br />One engineer.</h2>
+      <ol role="list">
+        {reasons.map((r) => (
+          <li>
+            <h3>{r.title}</h3>
+            <p>{r.text}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="actions">
+        {site.email && <a class="btn primary" href={`mailto:${site.email}`}>Write to me</a>}
+        <a class:list={['btn', { primary: !site.email }]} href="https://gitlab.com/em-age">Check my GitLab</a>
+        <a class="btn" href="https://github.com/xemage">Check my GitHub</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Count the headline numbers up once they are on screen.
+  if (!still) {
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        seen.unobserve(e.target);
+        const el = e.target as HTMLElement;
+        const to = Number(el.dataset.count);
+        const start = performance.now();
+        const step = (now: number) => {
+          const t = Math.max(0, Math.min(1, (now - start) / 1200));
+          el.textContent = Math.round(to * (1 - (1 - t) ** 3)).toLocaleString('en-GB');
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    });
+    document.querySelectorAll('[data-count]').forEach((el) => seen.observe(el));
+  }
+
+  // Scrolling signal traces behind the hero, like a live historian trend.
+  const canvas = document.querySelector<HTMLCanvasElement>('.traces');
+  const ctx = canvas?.getContext('2d');
+  if (canvas && ctx) {
+    const css = getComputedStyle(document.documentElement);
+    const colours = ['--alarm', '--process', '--agent', '--run'].map((v) => css.getPropertyValue(v).trim());
+    let w = 0;
+    let h = 0;
+    let visible = true;
+    const draw = (time: number) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(154,169,188,0.09)';
+      ctx.beginPath();
+      for (let x = w - ((time / 40) % 80); x > 0; x -= 80) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+      for (let y = 0; y < h; y += 80) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      ctx.stroke();
+      colours.forEach((c, k) => {
+        const base = h * (0.6 + k * 0.1);
+        ctx.strokeStyle = c;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.32;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 6) {
+          const p = x + time / 40;
+          const y = base + Math.sin(p / (90 + k * 23) + k) * 22 + Math.sin(p / (31 + k * 7)) * 9 + Math.sin(p / 11 + k * 4) * 2;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      });
+    };
+    const resize = () => {
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      draw(0);
+    };
+    new ResizeObserver(resize).observe(canvas);
+    if (!still) {
+      new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+      const loop = (t: number) => {
+        if (visible) draw(t);
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--rule-soft);
+    background:
+      radial-gradient(60% 80% at 85% 0%, color-mix(in srgb, var(--agent) 16%, transparent), transparent 70%),
+      radial-gradient(50% 70% at 0% 100%, color-mix(in srgb, var(--process) 14%, transparent), transparent 70%);
+  }
+
+  .traces {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+    gap: 2.5rem clamp(2rem, 5vw, 4rem);
+    align-items: center;
+    padding-block: clamp(3rem, 9vw, 7rem);
+  }
+
+  h1 {
+    font-size: clamp(2.6rem, 6.4vw, 4.9rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .plant { color: var(--alarm); }
+  .platform { color: var(--process); }
+  .agents { color: var(--agent); }
+
+  .lede {
+    margin-top: 1.5rem;
+    max-width: 38rem;
+    font-size: 1.25rem;
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .now {
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(6px);
+  }
+
+  .state {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    color: var(--run);
+    font-size: 0.8125rem;
+  }
+
+  code { font-family: var(--font-mono); color: var(--muted); }
+
+  .now h2 { font-size: 1.35rem; }
+  .now ul { margin: 0.5rem 0 0.75rem; padding-left: 1.1rem; font-size: 1rem; }
+  .now li + li { margin-top: 0.45rem; }
+
+  .stats { padding-block: 2.25rem 0; margin-bottom: clamp(4rem, 9vw, 6rem); }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin: 0 0 0.75rem;
+  }
+
+  dl > div { border-top: 3px solid var(--process); padding-top: 0.6rem; }
+  dt { font: 600 1.125rem var(--font-display); }
+
+  dt strong {
+    display: block;
+    font-size: clamp(2.6rem, 6vw, 4rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  dd { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+
+  .block { margin-bottom: clamp(4rem, 9vw, 6.5rem); }
+  .big { font-size: clamp(2.2rem, 4.5vw, 3.25rem); font-weight: 700; }
+  .sub { color: var(--muted); font-size: 1.25rem; margin: 0.25rem 0 1.75rem; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.25rem;
+    list-style: none;
+    padding: 0;
+    margin: 1.25rem 0 0;
+  }
+
+  .cards li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 1rem;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+
+  .cards li:hover { transform: translateY(-3px); border-color: var(--process); }
+  .cards h3 { font-size: 1.35rem; }
+  .cards h3 a { color: var(--ink); text-decoration: none; }
+  /* The whole card is the link. */
+  .cards h3 a::after { content: ''; position: absolute; inset: 0; }
+  .stack { margin-top: auto; color: var(--muted); font: 0.8125rem var(--font-mono); }
+
+  .drawing { margin-top: 2.5rem; font-size: 1.5rem; }
+  .ideas li { border-style: dashed; background: transparent; }
+  .more { margin-top: 1.25rem; }
+
+  .range {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  .range > div { border-top: 3px solid var(--c); padding-top: 0.75rem; }
+  .range h3 { color: var(--c); font-size: 1.3rem; }
+  .range ul { list-style: none; padding: 0; margin: 0.5rem 0 0; font-size: 1rem; }
+  .range li { padding-block: 0.4rem; border-bottom: 1px solid var(--rule-soft); }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem clamp(2rem, 5vw, 4rem);
+  }
+
+  .closing {
+    padding-block: clamp(4rem, 10vw, 7rem);
+    margin-bottom: -5rem;
+    text-align: center;
+    border-top: 1px solid var(--rule);
+    background: radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--alarm) 15%, transparent), transparent 70%);
+  }
+
+  .closing h2 {
+    font-size: clamp(2.8rem, 8vw, 6rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .closing ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    list-style: none;
+    padding: 0;
+    margin: 3rem 0 0;
+    text-align: left;
+  }
+
+  .closing li {
+    padding: 1.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .closing h3 { font-size: 1.4rem; margin-bottom: 0.4rem; }
+  .closing .actions { justify-content: center; }
+
+  @media (max-width: 56rem) {
+    .hero-grid,
+    .split,
+    .closing ol { grid-template-columns: 1fr; }
+    dl,
+    .range { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 34rem) {
+    .range { grid-template-columns: 1fr; }
+  }
+</style>

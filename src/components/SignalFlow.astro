@@ -1,0 +1,220 @@
+---
+/**
+ * The signature diagram: signals flow from the plant floor through the platform
+ * to AI agents. Each block opens a faceplate, as on an operator screen.
+ */
+import { zones } from '../data/showcase';
+import { url } from '../lib/content';
+
+const all = zones.flatMap((z) => z.nodes.map((n) => ({ ...n, color: z.color, zone: z.title })));
+---
+
+<div class="flow" data-flow>
+  <div class="zones">
+    {zones.map((z, i) => (
+      <>
+        {i > 0 && <div class="pipe" aria-hidden="true" style={`--from:${zones[i - 1].color};--to:${z.color}`}><i /><i /><i /></div>}
+        <div class="zone" style={`--c:${z.color}`}>
+          <h3>{z.title}</h3>
+          {z.nodes.map((n) => (
+            <button type="button" aria-controls="faceplate" aria-pressed={n.tag === all[0].tag ? 'true' : 'false'} data-tag={n.tag}>
+              <span class="led" aria-hidden="true" />{n.title}
+            </button>
+          ))}
+        </div>
+      </>
+    ))}
+  </div>
+
+  <div id="faceplate" class="faceplate" aria-live="polite">
+    {all.map((n, i) => (
+      <div data-panel={n.tag} hidden={i !== 0} style={`--c:${n.color}`}>
+        <p class="tag"><code>{n.tag}</code> <span>{n.zone}</span></p>
+        <p class="title">{n.title}</p>
+        <p>{n.text}</p>
+        {n.href && <p><a href={url(n.href)}>Open the details</a></p>}
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-flow]').forEach((root) => {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('button[data-tag]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const select = (tag: string) => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tag === tag)));
+      panels.forEach((p) => (p.hidden = p.dataset.panel !== tag));
+    };
+    let timer: number | undefined;
+    const stop = () => window.clearInterval(timer);
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      stop();
+      select(b.dataset.tag!);
+      if (matchMedia('(max-width: 52rem)').matches) {
+        root.querySelector('.faceplate')!.scrollIntoView({ block: 'nearest' });
+      }
+    }));
+    root.addEventListener('pointerenter', stop);
+    root.addEventListener('focusin', stop);
+
+    // Walk through the blocks until the visitor takes over.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let i = 0;
+      timer = window.setInterval(() => {
+        i = (i + 1) % buttons.length;
+        select(buttons[i].dataset.tag!);
+      }, 3500);
+    }
+  });
+</script>
+
+<style>
+  .zones {
+    display: grid;
+    grid-template-columns: 1fr 4rem 1fr 4rem 1fr;
+    align-items: stretch;
+  }
+
+  .zone {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1rem;
+    border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+    border-radius: 10px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, transparent), transparent 70%);
+  }
+
+  h3 {
+    color: var(--c);
+    font-size: 1.25rem;
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font: 500 1.0625rem var(--font-display);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button:hover,
+  button[aria-pressed='true'] {
+    border-color: var(--c);
+  }
+
+  button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--c) 18%, var(--surface));
+    box-shadow: 0 0 1.25rem color-mix(in srgb, var(--c) 30%, transparent);
+  }
+
+  .led {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--c);
+    flex: none;
+  }
+
+  .pipe {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    padding-block: 2.5rem 1rem;
+  }
+
+  .pipe i {
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--to) 0 10px, transparent 10px 22px);
+    animation: flow 0.9s linear infinite;
+    opacity: 0.8;
+  }
+
+  .pipe i:nth-child(2) {
+    animation-duration: 1.4s;
+    background-image: repeating-linear-gradient(90deg, var(--from) 0 10px, transparent 10px 22px);
+  }
+
+  @keyframes flow {
+    to {
+      background-position: 22px 0;
+    }
+  }
+
+  .faceplate {
+    margin-top: 1rem;
+    display: grid;
+  }
+
+  [data-panel][hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  [data-panel] {
+    grid-area: 1 / 1;
+    padding: 1.1rem 1.35rem;
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--c);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  [data-panel] > p + p {
+    margin-top: 0.4rem;
+  }
+
+  .tag {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    color: var(--c);
+  }
+
+  .title {
+    font: 700 1.5rem var(--font-display);
+  }
+
+  @media (max-width: 52rem) {
+    .zones {
+      grid-template-columns: 1fr;
+    }
+
+    .pipe {
+      flex-direction: row;
+      height: 2.5rem;
+      padding: 0;
+    }
+
+    .pipe i {
+      width: 3px;
+      height: 100%;
+      background: repeating-linear-gradient(180deg, var(--to) 0 10px, transparent 10px 22px);
+      animation-name: flow-down;
+    }
+
+    .pipe i:nth-child(2) {
+      background-image: repeating-linear-gradient(180deg, var(--from) 0 10px, transparent 10px 22px);
+    }
+
+    @keyframes flow-down {
+      to {
+        background-position: 0 22px;
+      }
+    }
+  }
+</style>
